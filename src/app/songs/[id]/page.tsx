@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { LyricsViewer } from "@/components/lyrics-viewer";
 import { YouTubePlayer } from "@/components/media";
 import { formatDate, queryValue } from "@/lib/format";
+import { pageMetadata, withKoreanName } from "@/lib/seo";
 import { getEntry } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
@@ -12,18 +13,42 @@ const loadSong = cache(async (id: string) => {
   const song = await getEntry("songs", id);
   return song?.published ? song : null;
 });
+const loadArtist = cache((id: string) => getEntry("artists", id));
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ live?: string | string[] }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const song = await loadSong((await params).id);
-  return { title: song?.title ?? "노래" };
+  if (!song) return { title: "노래", robots: { index: false } };
+
+  const artist = await loadArtist(song.artistId);
+  const songName = withKoreanName(song.title, song.koreanTitle);
+  const credit = artist ? songName + " – " + withKoreanName(artist.name, artist.koreanName) : songName;
+  const live = song.versions[0];
+  const lyrics = live?.lyrics ?? [];
+  const lyricFields = [
+    lyrics.length ? "일본어 가사" : "",
+    lyrics.some(line => line.pronunciation?.trim()) ? "한글 발음" : "",
+    lyrics.some(line => line.translation?.trim()) ? "한국어 번역" : "",
+  ].filter(Boolean);
+  const details = [
+    live?.youtubeId ? "라이브 영상" : "",
+    ...lyricFields,
+    live?.performance,
+  ].filter(Boolean);
+  const suffix = lyricFields.join("·") || (live?.youtubeId ? "라이브" : "곡 정보");
+  return pageMetadata({
+    title: credit + " " + suffix,
+    description: [credit, details.join(" · ")].filter(Boolean).join(". "),
+    path: "/songs/" + song.id,
+    image: live?.youtubeId ? "https://i.ytimg.com/vi/" + live.youtubeId + "/hqdefault.jpg" : undefined,
+  });
 }
 
 export default async function SongPage({ params, searchParams }: Props) {
   const [{ id }, query] = await Promise.all([params, searchParams]);
   const song = await loadSong(id);
   if (!song) notFound();
-  const artist = await getEntry("artists", song.artistId);
+  const artist = await loadArtist(song.artistId);
   const live = song.versions.find(version => version.id === queryValue(query.live)) ?? song.versions[0];
   if (!live) notFound();
 

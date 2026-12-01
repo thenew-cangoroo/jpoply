@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { GoogleAnalytics } from "@/components/google-analytics";
 import { SiteHeader } from "@/components/site-header";
 import "./globals.css";
 
@@ -18,6 +19,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         {demo && <div className="demo-note">로컬 미리보기 · 처음 표시되는 곡과 공연은 예시야.</div>}
         <main id="main" className="page-width">{children}</main>
         <footer className="site-footer"><div className="page-width">제이플리</div></footer>
+        <GoogleAnalytics />
       </body>
     </html>
   );

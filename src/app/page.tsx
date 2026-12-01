@@ -11,8 +11,14 @@ import {
   upcomingConcerts,
 } from "@/lib/queries";
 import { HeroThumbnail } from "@/components/hero-thumbnail";
+import { pageMetadata } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
+export const metadata = pageMetadata({
+  title: "J-POP 가사·발음·번역과 공연 일정",
+  description: "제이플리에 소개한 J-POP 라이브, 일본어 가사와 한글 발음, 한국어 번역을 만나보세요. 일본 가수 내한 일정과 일본 공연 정보도 모아볼 수 있어요.",
+  path: "/",
+});
 
 export default async function HomePage() {
   const [artists, songs, concerts] = await Promise.all([

@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { ConcertPoster } from "@/components/cards";
 import { formatDate, formatDateTime, REGIONS, TICKET_STATES } from "@/lib/format";
 import { isRegion } from "@/lib/model";
+import { pageMetadata, withKoreanName } from "@/lib/seo";
 import { getEntry } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
@@ -12,12 +13,29 @@ const loadConcert = cache(async (region: string, id: string) => {
   const concert = await getEntry("concerts", id);
   return concert?.published && concert.region === region ? concert : null;
 });
+const loadArtist = cache((id: string) => getEntry("artists", id));
 type Props = { params: Promise<{ region: string; id: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { region, id } = await params;
   const concert = await loadConcert(region, id);
-  return { title: concert?.title ?? "공연" };
+  if (!concert) return { title: "공연", robots: { index: false } };
+
+  const artist = await loadArtist(concert.artistId);
+  const name = artist ? withKoreanName(artist.name, artist.koreanName) : "";
+  const description = [
+    name,
+    concert.title,
+    "공연일 " + formatDate(concert.date),
+    [concert.city, concert.venue].filter(Boolean).join(" "),
+    concert.ticketUrl ? "공식 예매처 안내" : "",
+  ].filter(Boolean).join(" · ");
+  return pageMetadata({
+    title: concert.title + " · " + REGIONS[concert.region],
+    description,
+    path: "/concerts/" + concert.region + "/" + concert.id,
+    image: concert.posterUrl || undefined,
+  });
 }
 
 function Fact({ title, children }: { title: string; children: React.ReactNode }) {
@@ -29,7 +47,7 @@ export default async function ConcertPage({ params }: Props) {
   if (!isRegion(region)) notFound();
   const concert = await loadConcert(region, id);
   if (!concert) notFound();
-  const artist = await getEntry("artists", concert.artistId);
+  const artist = await loadArtist(concert.artistId);
   const date = formatDate(concert.date) + (concert.endDate && concert.endDate !== concert.date ? " ~ " + formatDate(concert.endDate) : "");
 
   return (

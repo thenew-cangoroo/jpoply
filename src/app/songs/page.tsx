@@ -12,8 +12,8 @@ import {
   publicSongs,
   upcomingConcerts,
 } from "@/lib/queries";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "노래" };
 export const dynamic = "force-dynamic";
 
 type SearchParams = Promise<{
@@ -31,6 +31,24 @@ function artistHref(id: string, query: string) {
   if (id) params.set("artist", id);
   if (query) params.set("q", query);
   return params.size ? "/songs?" + params.toString() : "/songs";
+}
+
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}): Promise<Metadata> {
+  const { q, artist: filter } = await searchParams;
+  const artistId = queryValue(filter);
+  const artist = artistId ? (await publicArtists()).find(item => item.id === artistId) : undefined;
+  const name = artist ? bilingualLabel(artist.name, artist.koreanName) : "J-POP";
+  const metadata = pageMetadata({
+    title: name + " 노래 모음",
+    description: name + " 노래와 라이브 영상, 일본어 가사·한글 발음·한국어 번역을 가수별로 확인해 보세요.",
+    path: artist ? artistHref(artist.id, "") : "/songs",
+  });
+  if (queryValue(q) && !metadata.robots) metadata.robots = { index: false, follow: true };
+  return metadata;
 }
 
 export default async function SongsPage({
