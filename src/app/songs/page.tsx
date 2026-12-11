@@ -4,6 +4,7 @@ import { ConcertCard } from "@/components/cards";
 import { StageImage } from "@/components/media";
 import { SongSearch } from "@/components/search-form";
 import { queryValue } from "@/lib/format";
+import type { Artist } from "@/lib/model";
 import {
   artistIndex,
   matchesSong,
@@ -26,6 +27,11 @@ function bilingualLabel(original: string, korean?: string): string {
   return label && label !== original ? `${label} · ${original}` : original;
 }
 
+function archiveTitle(artist?: Artist) {
+  const name = artist ? bilingualLabel(artist.name, artist.koreanName) : "J-POP";
+  return `${name} 노래와 가사`;
+}
+
 function artistHref(id: string, query: string) {
   const params = new URLSearchParams();
   if (id) params.set("artist", id);
@@ -43,7 +49,7 @@ export async function generateMetadata({
   const artist = artistId ? (await publicArtists()).find(item => item.id === artistId) : undefined;
   const name = artist ? bilingualLabel(artist.name, artist.koreanName) : "J-POP";
   const metadata = pageMetadata({
-    title: name + " 노래 모음",
+    title: archiveTitle(artist),
     description: name + " 노래와 라이브 영상, 일본어 가사·한글 발음·한국어 번역을 가수별로 확인해 보세요.",
     path: artist ? artistHref(artist.id, "") : "/songs",
   });
@@ -84,7 +90,7 @@ export default async function SongsPage({
 
   return (
     <>
-      <h1 className="page-title">노래</h1>
+      <h1 className="page-title">{archiveTitle(names[selected])}</h1>
       <SongSearch query={query} artistId={selected} />
       <div className="archive-grid">
         <aside className="artist-sidebar" aria-label="가수별 보기">

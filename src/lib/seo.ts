@@ -1,7 +1,7 @@
 import "server-only";
 import type { Metadata } from "next";
 
-const siteName = "제이플리";
+export const siteName = "제이플리";
 
 export function getSiteOrigin(): string | undefined {
   const publicDomain = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
@@ -34,10 +34,11 @@ export function pageMetadata({ title, description, path, image }: {
 }): Metadata {
   const origin = getSiteOrigin();
   const url = origin ? new URL(path, origin).href : undefined;
-  const shareTitle = title + " | " + siteName;
-  const verification = path === "/" ? process.env.JPLY_GOOGLE_SITE_VERIFICATION?.trim() : undefined;
+  const isHome = path === "/";
+  const shareTitle = isHome ? `${siteName} | ${title}` : `${title} | ${siteName}`;
+  const verification = isHome ? process.env.JPLY_GOOGLE_SITE_VERIFICATION?.trim() : undefined;
   return {
-    title,
+    title: isHome ? { absolute: shareTitle } : title,
     description,
     alternates: url ? { canonical: url } : undefined,
     verification: verification ? { google: verification } : undefined,

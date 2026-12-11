@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   const artist = await loadArtist(song.artistId);
   const songName = withKoreanName(song.title, song.koreanTitle);
-  const credit = artist ? songName + " – " + withKoreanName(artist.name, artist.koreanName) : songName;
+  const credit = artist ? withKoreanName(artist.name, artist.koreanName) + " – " + songName : songName;
   const live = song.versions[0];
   const lyrics = live?.lyrics ?? [];
   const lyricFields = [
@@ -33,12 +33,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const details = [
     live?.youtubeId ? "라이브 영상" : "",
     ...lyricFields,
-    live?.performance,
   ].filter(Boolean);
+  const performance = [live?.performance, live?.date && formatDate(live.date), live?.venue]
+    .filter(Boolean).join(" · ");
   const suffix = lyricFields.join("·") || (live?.youtubeId ? "라이브" : "곡 정보");
   return pageMetadata({
     title: credit + " " + suffix,
-    description: [credit, details.join(" · ")].filter(Boolean).join(". "),
+    description: [credit, details.join(" · "), performance].filter(Boolean).join(". "),
     path: "/songs/" + song.id,
     image: live?.youtubeId ? "https://i.ytimg.com/vi/" + live.youtubeId + "/hqdefault.jpg" : undefined,
   });

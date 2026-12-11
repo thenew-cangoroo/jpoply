@@ -11,12 +11,12 @@ import {
   upcomingConcerts,
 } from "@/lib/queries";
 import { HeroThumbnail } from "@/components/hero-thumbnail";
-import { pageMetadata } from "@/lib/seo";
+import { getSiteOrigin, pageMetadata, siteName } from "@/lib/seo";
 
 export const dynamic = "force-dynamic";
 export const metadata = pageMetadata({
-  title: "J-POP 가사·발음·번역과 공연 일정",
-  description: "제이플리에 소개한 J-POP 라이브, 일본어 가사와 한글 발음, 한국어 번역을 만나보세요. 일본 가수 내한 일정과 일본 공연 정보도 모아볼 수 있어요.",
+  title: "J-POP 가사·발음·번역과 내한 일정",
+  description: "제이플리에서 일본 노래의 라이브 영상, 일본어 가사, 한글 발음과 한국어 번역을 찾아보세요. 일본 가수 내한 일정도 확인할 수 있어요.",
   path: "/",
 });
 
@@ -33,9 +33,28 @@ export default async function HomePage() {
     ...new Set(songs.map((song) => song.artistId)),
   ].slice(0, 5);
   const upcoming = upcomingConcerts(concerts);
+  const origin = getSiteOrigin();
+  const website = origin ? {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: siteName,
+    alternateName: "JPOPPLY",
+    url: new URL("/", origin).href,
+    inLanguage: "ko",
+  } : null;
 
   return (
     <>
+      {website && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(website).replace(/</g, "\\u003c") }}
+        />
+      )}
+      <div className="home-intro">
+        <h1>J-POP 라이브와 가사</h1>
+        <p className="muted">일본 노래의 가사, 한글 발음, 한국어 번역과 내한 공연 일정을 찾아보세요.</p>
+      </div>
       <SongSearch />
       {featured && (
         <section className="hero" aria-label="최근 업로드">
@@ -46,7 +65,7 @@ export default async function HomePage() {
           />
           <div className="hero-copy">
             <p className="green small">최근 업로드</p>
-            <h1 className="song-title">{featured.title}</h1>
+            <h2 className="song-title">{featured.title}</h2>
             <p>{artistNames(names[featured.artistId])}</p>
             <Link className="button" href={`/songs/${featured.id}`}>
               영상과 가사 보기 →
@@ -56,7 +75,7 @@ export default async function HomePage() {
       )}
       <section className="home-songs" aria-label="최근 추가한 곡">
         <div className="section-heading">
-          {featured ? <h2>최근 추가한 곡</h2> : <h1>최근 추가한 곡</h1>}
+          <h2>최근 추가한 곡</h2>
           <Link className="text-link" href="/songs">
             노래 전체 →
           </Link>
@@ -72,7 +91,7 @@ export default async function HomePage() {
             <span className="muted small">가수별 보기</span>
             {featuredArtists.map((id) => (
               <Link key={id} className="chip" href={`/songs?artist=${id}`}>
-                {names[id]?.name ?? id}
+                {artistNames(names[id]) || id}
               </Link>
             ))}
           </div>
